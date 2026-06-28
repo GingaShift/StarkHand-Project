@@ -353,6 +353,105 @@ are silently discarded as click noise rather than orbit events.
 
 
 # ---------------------------------------------------------------------------
+# Fusion V2 — FistDetector hysteresis & confidence  [main_fusion_v2.py]
+# ---------------------------------------------------------------------------
+
+FIST_ENTER_CONFIDENCE: float = 0.65
+"""
+Minimum fist-confidence score [0.0, 1.0] required to START the activation
+counter toward FIST state.  Higher = stricter entry, fewer false positives.
+Asymmetric with FIST_EXIT_CONFIDENCE to create a hysteresis gap.
+"""
+
+FIST_EXIT_CONFIDENCE: float = 0.40
+"""
+Fist-confidence score below which the release counter is incremented.
+Must be strictly lower than FIST_ENTER_CONFIDENCE to guarantee hysteresis.
+The gap (0.65 − 0.40 = 0.25) prevents flickering at the boundary.
+"""
+
+FIST_CONFIRM_FRAMES: int = 3
+"""
+Number of consecutive frames the fist confidence must exceed
+FIST_ENTER_CONFIDENCE before the state transitions to FIST.
+At 20 fps → 3 frames ≈ 150 ms activation latency (acceptable, natural feel).
+"""
+
+FIST_RELEASE_FRAMES: int = 5
+"""
+Number of consecutive frames the fist confidence must stay below
+FIST_EXIT_CONFIDENCE before the state transitions back to OPEN/LOST.
+Longer than FIST_CONFIRM_FRAMES to create a "sticky" release behaviour:
+the user must clearly open their hand before control stops.
+At 20 fps → 5 frames ≈ 250 ms release latency.
+"""
+
+
+# ---------------------------------------------------------------------------
+# Fusion V2 — Adaptive Position Filter  [main_fusion_v2.py]
+# ---------------------------------------------------------------------------
+
+FUSION_POS_ALPHA_SLOW: float = 0.12
+"""
+EMA blending factor α when the hand is moving slowly (speed < SPEED_SLOW).
+Heavy smoothing: eliminates jitter and tremor when the hand is nearly still.
+Recommended range: [0.08, 0.20].
+"""
+
+FUSION_POS_ALPHA_FAST: float = 0.35
+"""
+EMA blending factor α when the hand is moving quickly (speed > SPEED_FAST).
+More responsive: reduces lag for intentional, deliberate movements.
+Recommended range: [0.25, 0.50].
+"""
+
+FUSION_POS_SPEED_SLOW: float = 0.03
+"""
+Normalised hand speed (units/frame) below which ALPHA_SLOW is applied.
+Measured as hypot(Δx, Δy) between consecutive frames in [0, 1] space.
+"""
+
+FUSION_POS_SPEED_FAST: float = 0.12
+"""
+Normalised hand speed (units/frame) above which ALPHA_FAST is applied.
+Between SPEED_SLOW and SPEED_FAST, alpha is linearly interpolated.
+"""
+
+
+# ---------------------------------------------------------------------------
+# Fusion V2 — Performance Mode  [main_fusion_v2.py]
+# ---------------------------------------------------------------------------
+
+FUSION_PERF_WIDTH: int = 640
+"""
+Camera capture width in Performance Mode.
+Lower resolution reduces MediaPipe inference time significantly (~40% speedup
+vs 1280×720) with minimal impact on landmark quality for gesture detection.
+"""
+
+FUSION_PERF_HEIGHT: int = 480
+"""
+Camera capture height in Performance Mode.
+"""
+
+FUSION_PERF_TARGET_FPS: int = 20
+"""
+Target frame rate cap in Performance Mode.
+The main loop inserts an adaptive sleep at the end of each iteration to
+approach this rate without busy-waiting.
+20 fps provides smooth gesture response while halving CPU load vs 30 fps.
+"""
+
+FUSION_PERF_HUD_SKIP: int = 2
+"""
+Redraw the HUD overlay only once every N frames in Performance Mode.
+HUD rendering (text, rectangles, blending) is surprisingly expensive;
+skipping frames is invisible at 20+ fps.
+N=1 = every frame (disabled), N=2 = every other frame (recommended).
+"""
+
+
+# ---------------------------------------------------------------------------
 # Serialisable summary dict (useful for logging / UI display)
 # ---------------------------------------------------------------------------
 
